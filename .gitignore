@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# PyInstaller & Build
+build/
+dist/
+*.spec
+.temp_shortcut.vbs
+
+# Excel / Office 임시 파일
+~$*.xlsx
+~$*.xls
+~$*.csv
+
+# 백업 폴더 (로컬 안전 백업)
+.backup/
+
+# 환경변수 및 비밀정보
+.env
+.env.local
+*.secret
+
+# IDE / 에디터
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS 파일
+.DS_Store
+Thumbs.db

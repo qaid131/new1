@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e호조 지출관리 & 2025 회계연도 대시보드</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="logo-badge">
+        <div class="logo-icon">🏛️</div>
+        <div class="logo-text">
+          <h1>e호조 지출관리 & 2025 회계 대시보드</h1>
+          <div class="subtitle">지방재정관리시스템 e호조 연동 & 실무 지출안내 AI 챗봇</div>
+        </div>
+      </div>
+      <div class="sync-status-pill" id="syncStatusPill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="syncStatusText">e호조 연동 준비완료</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button class="btn btn-secondary btn-sm" id="btnShortcut" title="바탕화면에 원클릭 바로가기 아이콘 생성">
+        ⚡ 바탕화면 바로가기 생성
+      </button>
+      <button class="btn btn-secondary btn-sm" id="btnOpenExcel" title="Microsoft Excel에서 원본 파일 열기">
+        📊 엑셀 열기
+      </button>
+      <button class="btn btn-primary btn-sm" id="btnReload" title="엑셀 파일에서 최신 데이터 다시 불러오기">
+        🔄 동기화 새로고침
+      </button>
+    </div>
+  </header>
+
+  <!-- Nav Tabs -->
+  <nav class="nav-tabs">
+    <button class="nav-tab-btn active" data-target="tab-faq">
+      🤖 e호조 지출안내 AI 챗봇 <span class="tab-badge">실시간 챗봇</span>
+    </button>
+    <button class="nav-tab-btn" data-target="tab-dashboard">
+      📊 연간 지출 요약 대시보드
+    </button>
+    <button class="nav-tab-btn" data-target="tab-ledger">
+      📑 지출결의 원장 관리 (CRUD)
+    </button>
+    <button class="nav-tab-btn" data-target="tab-analytics">
+      🏢 부서 및 계정 분석
+    </button>
+    <button class="nav-tab-btn" data-target="tab-sync">
+      ⚙️ 동기화 및 백업 관리
+    </button>
+  </nav>
+
+  <!-- Main Viewport -->
+  <main class="app-viewport">
+
+    <!-- Tab 1: e호조 지출안내 대화형 AI 챗봇 (Default active tab!) -->
+    <div id="tab-faq" class="tab-pane active">
+      <div class="chatbot-layout">
+        <!-- 챗봇 헤더 -->
+        <div class="chat-header">
+          <div class="chat-header-bot-info">
+            <div class="chat-bot-avatar">🤖</div>
+            <div>
+              <div class="chat-header-title">e호조 지방재정 지출도우미 봇</div>
+              <div class="chat-header-status">
+                <span class="status-dot"></span>
+                <span>실시간 지능형 답변 중 (오프라인 폐쇄망 100% 동작)</span>
+              </div>
+            </div>
+          </div>
+          <div class="chat-header-actions">
+            <button class="btn btn-secondary btn-sm" id="btnResetChat">🔄 대화 초기화</button>
+            <button class="btn btn-secondary btn-sm" id="btnNewFaq">+ e호조 가이드 관리</button>
+          </div>
+        </div>
+
+        <!-- 메시지 피드 영역 -->
+        <div class="chat-messages-container" id="chatMessagesFeed">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+        <!-- 하단 퀵 프롬프트 칩 바 (e호조 7대 단골 질문) -->
+        <div class="chat-quick-prompts" id="chatQuickPrompts">
+          <button class="quick-prompt-btn" data-msg="3초 역추적 진단 마법사 시작">💡 내 상황 진단하기</button>
+          <button class="quick-prompt-btn" data-msg="홈택스에서 세금계산서 끊었는데 e호조에서 안 보여요">📑 세금계산서 미조회</button>
+          <button class="quick-prompt-btn" data-msg="법인카드 긁었는데 승인내역이 조회가 안 돼요">💳 법인카드 미조회</button>
+          <button class="quick-prompt-btn" data-msg="원인행위 결재 끝났는데 취소하거나 금액 고치고 싶어요">🔄 원인행위 취소/변경</button>
+          <button class="quick-prompt-btn" data-msg="채권자 계좌 등록 시 실명조회 실패가 떠요">🏦 거래처 계좌오류</button>
+          <button class="quick-prompt-btn" data-msg="결재 완료된 지출결의서 수정하고 싶어요 (반려 요청)">↩️ 지출결의 반려요청</button>
+          <button class="quick-prompt-btn" data-msg="예산잔액 초과 오류로 저장이 안 돼요">💰 예산 잔액부족</button>
+          <button class="quick-prompt-btn" data-msg="e호조 권한 신청 어디서 하나요?">🔑 e호조 권한신청</button>
+        </div>
+
+        <!-- 메시지 입력창 -->
+        <div class="chat-input-bar">
+          <input type="text" id="chatInputField" class="chat-input-field" placeholder="궁금하신 e호조 지출 상황을 편하게 물어보세요... (예: 세금계산서가 안 떠요, 결재 취소)">
+          <button id="btnSendChat" class="btn-send" title="메시지 전송">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Executive Dashboard -->
+    <div id="tab-dashboard" class="tab-pane">
+      <div class="kpi-grid">
+        <div class="kpi-card blue">
+          <div class="kpi-header">
+            <span class="kpi-title">총 지출건수</span>
+            <div class="kpi-icon">📝</div>
+          </div>
+          <div class="kpi-value" id="kpiTotalCount">0건</div>
+          <div class="kpi-subtext" id="kpiTotalCountSub">승인 0건 / 대기 0건</div>
+        </div>
+
+        <div class="kpi-card purple">
+          <div class="kpi-header">
+            <span class="kpi-title">연간 총 집행금액</span>
+            <div class="kpi-icon">💰</div>
+          </div>
+          <div class="kpi-value" id="kpiTotalAmount">₩0</div>
+          <div class="kpi-subtext" id="kpiTotalAmountSub">공급가액 + 부가세 합계</div>
+        </div>
+
+        <div class="kpi-card green">
+          <div class="kpi-header">
+            <span class="kpi-title">승인완료 총액</span>
+            <div class="kpi-icon">✅</div>
+          </div>
+          <div class="kpi-value" id="kpiApprovedAmount">₩0</div>
+          <div class="kpi-subtext" id="kpiApprovedRate">전체 금액의 0%</div>
+        </div>
+
+        <div class="kpi-card amber">
+          <div class="kpi-header">
+            <span class="kpi-title">결재대기 / 미지급</span>
+            <div class="kpi-icon">⏳</div>
+          </div>
+          <div class="kpi-value" id="kpiPendingAmount">₩0</div>
+          <div class="kpi-subtext" id="kpiPendingRate">대기 0건 (반려 0건 별도)</div>
+        </div>
+      </div>
+
+      <!-- Charts Row 1 -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">📈 월별 지출 및 승인 추이 (1월 ~ 12월)</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">🏢 부서별 지출 비중</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="deptChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2 -->
+      <div class="charts-grid equal">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">🏷️ 계정과목별 집행 순위 (Top 8)</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="accountChart"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">💳 결제수단 및 결재상태 분포</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="paymentChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Ledger Management (CRUD) -->
+    <div id="tab-ledger" class="tab-pane">
+      <div class="filter-bar">
+        <div class="filter-left">
+          <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="filterSearch" class="search-input" placeholder="결의번호, 신청자, 적요, 비고 검색...">
+          </div>
+
+          <select id="filterMonth" class="select-filter">
+            <option value="">모든 월 (1~12월)</option>
+            <option value="01">1월</option>
+            <option value="02">2월</option>
+            <option value="03">3월</option>
+            <option value="04">4월</option>
+            <option value="05">5월</option>
+            <option value="06">6월</option>
+            <option value="07">7월</option>
+            <option value="08">8월</option>
+            <option value="09">9월</option>
+            <option value="10">10월</option>
+            <option value="11">11월</option>
+            <option value="12">12월</option>
+          </select>
+
+          <select id="filterDept" class="select-filter">
+            <option value="">모든 부서</option>
+          </select>
+
+          <select id="filterAccount" class="select-filter">
+            <option value="">모든 계정과목</option>
+          </select>
+
+          <select id="filterStatus" class="select-filter">
+            <option value="">모든 결재상태</option>
+            <option value="승인완료">승인완료</option>
+            <option value="결재대기">결재대기</option>
+            <option value="반려">반려</option>
+          </select>
+
+          <button class="btn btn-secondary btn-sm" id="btnResetFilter">초기화</button>
+        </div>
+
+        <div class="filter-right">
+          <button class="btn btn-primary btn-sm" id="btnNewRecord">
+            + 신규 결의서 등록
+          </button>
+          <div class="btn-group" style="display: flex; gap: 4px;">
+            <button class="btn btn-success btn-sm" id="btnBatchApprove" title="선택 항목 승인완료 처리">
+              ✓ 일괄 승인
+            </button>
+            <button class="btn btn-danger btn-sm" id="btnBatchDelete" title="선택 항목 삭제">
+              🗑️ 선택 삭제
+            </button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btnExportCsv">
+            📥 CSV 내보내기
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-container">
+        <div class="table-wrapper">
+          <table class="data-table" id="ledgerTable">
+            <thead>
+              <tr>
+                <th style="width: 36px;" class="cell-center">
+                  <input type="checkbox" id="checkAll">
+                </th>
+                <th data-sort="id">결의번호 ⬍</th>
+                <th data-sort="expense_date">지출일자 ⬍</th>
+                <th data-sort="department">신청부서 ⬍</th>
+                <th data-sort="requester">신청자 (직급) ⬍</th>
+                <th data-sort="account_subject">계정과목 ⬍</th>
+                <th data-sort="description">적요 및 세부내역</th>
+                <th data-sort="supply_amount" class="cell-num">공급가액 ⬍</th>
+                <th data-sort="vat_amount" class="cell-num">부가세 ⬍</th>
+                <th data-sort="total_amount" class="cell-num">합계금액 ⬍</th>
+                <th data-sort="payment_method">결제수단</th>
+                <th data-sort="status" class="cell-center">결재상태 ⬍</th>
+                <th data-sort="scheduled_pay_date">지급예정일</th>
+                <th class="cell-center">관리</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span id="tableCountInfo">총 0건 중 0건 표시</span>
+          <span id="tableSumInfo">선택 금액 합계: ₩0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Department & Account Analytics -->
+    <div id="tab-analytics" class="tab-pane">
+      <div class="charts-grid equal">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">🏢 부서별 지출 집계 현황</div>
+          </div>
+          <div class="dept-rank-list" id="deptAnalyticsList"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">🏷️ 계정과목별 지출 현황</div>
+          </div>
+          <div class="dept-rank-list" id="accountAnalyticsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Sync & Backup Center -->
+    <div id="tab-sync" class="tab-pane">
+      <div class="charts-grid equal">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">📁 연결된 엑셀 데이터베이스 정보</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+            <div><strong>파일명:</strong> <span id="syncFileName">-</span></div>
+            <div><strong>파일 경로:</strong> <span id="syncFilePath" style="font-family: monospace; font-size: 11px; word-break: break-all;">-</span></div>
+            <div><strong>최종 수정일시:</strong> <span id="syncFileModified">-</span></div>
+            <div><strong>파일 잠김 상태:</strong> <span id="syncFileLocked" class="badge badge-approved">정상 (편집 가능)</span></div>
+            
+            <div style="margin-top: 14px; display: flex; gap: 8px;">
+              <button class="btn btn-primary btn-sm" id="btnOpenFolder">📂 폴더 열기</button>
+              <button class="btn btn-secondary btn-sm" id="btnOpenExcel2">📊 엑셀에서 열기</button>
+              <button class="btn btn-success btn-sm" id="btnShortcut2">⚡ 바탕화면 바로가기 등록</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <div class="chart-card-title">🛡️ 자동 안전 백업 내역 (최근 20회)</div>
+          </div>
+          <div style="max-height: 280px; overflow-y: auto;">
+            <table class="data-table" style="width: 100%;">
+              <thead>
+                <tr>
+                  <th>백업 파일명</th>
+                  <th>생성 일시</th>
+                  <th class="cell-center">복원</th>
+                </tr>
+              </thead>
+              <tbody id="backupTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Dialog: Register / Edit Expense Record -->
+  <div class="modal-overlay" id="recordModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle">지출결의서 등록</h3>
+        <button class="modal-close" id="btnModalClose">&times;</button>
+      </div>
+      <form id="recordForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="formId">결의번호 (자동생성)</label>
+              <input type="text" id="formId" class="form-control" placeholder="EXP-2025-XXXX" readonly>
+            </div>
+
+            <div class="form-group">
+              <label for="formStatus">결재상태</label>
+              <select id="formStatus" class="form-control">
+                <option value="결재대기">결재대기</option>
+                <option value="승인완료">승인완료</option>
+                <option value="반려">반려</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="formExpenseDate">지출일자 *</label>
+              <input type="date" id="formExpenseDate" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+              <label for="formAccountDate">회계일자 *</label>
+              <input type="date" id="formAccountDate" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+              <label for="formDept">신청부서 *</label>
+              <select id="formDept" class="form-control" required></select>
+            </div>
+
+            <div class="form-group">
+              <label for="formRequester">신청자 *</label>
+              <input type="text" id="formRequester" class="form-control" placeholder="홍길동" required>
+            </div>
+
+            <div class="form-group">
+              <label for="formPosition">직급</label>
+              <input type="text" id="formPosition" class="form-control" placeholder="사원 / 대리 / 주무관 / 팀장 등">
+            </div>
+
+            <div class="form-group">
+              <label for="formAccount">계정과목 *</label>
+              <select id="formAccount" class="form-control" required></select>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="formDesc">적요 및 세부내역 *</label>
+              <input type="text" id="formDesc" class="form-control" placeholder="상세 지출 내역을 입력하세요" required>
+            </div>
+
+            <div class="form-group">
+              <label for="formSupply">공급가액 (원) *</label>
+              <input type="number" id="formSupply" class="form-control" placeholder="0" required min="0" step="100">
+            </div>
+
+            <div class="form-group">
+              <label for="formVat">부가세 (원) (공급가액의 10% 자동)</label>
+              <input type="number" id="formVat" class="form-control" placeholder="0" min="0" step="10">
+            </div>
+
+            <div class="form-group">
+              <label for="formTotal">합계금액 (원)</label>
+              <input type="number" id="formTotal" class="form-control" placeholder="0" readonly style="font-weight: 700; background: #f8fafc;">
+            </div>
+
+            <div class="form-group">
+              <label for="formPayMethod">결제수단</label>
+              <select id="formPayMethod" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="formProof">증빙구분</label>
+              <select id="formProof" class="form-control"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="formScheduledDate">지급예정일</label>
+              <input type="date" id="formScheduledDate" class="form-control">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="formRemarks">비고</label>
+              <input type="text" id="formRemarks" class="form-control" placeholder="추가 메모 또는 관련 품의서 번호">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnModalCancel">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnModalSave">엑셀에 저장 및 동기화</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Dialog: Submit Question to Admin -->
+  <div class="modal-overlay" id="questionModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>💬 e호조 관리자에게 질문 남기기</h3>
+        <button class="modal-close" id="btnQuestionClose">&times;</button>
+      </div>
+      <form id="questionForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="qCategory">1. 어떤 e호조 업무에 대한 질문인가요?</label>
+              <select id="qCategory" class="form-control" required>
+                <option value="전자세금계산서 연계 오류">전자세금계산서 연계 오류</option>
+                <option value="법인카드 승인내역 미조회">법인카드 승인내역 미조회</option>
+                <option value="원인행위 수정/취소/기안회수">원인행위 수정/취소/기안회수</option>
+                <option value="채권자 계좌 실명조회 실패">채권자 계좌 실명조회 실패</option>
+                <option value="지출결의 반려 및 수정">지출결의 반려 및 수정</option>
+                <option value="예산잔액 초과 및 전용">예산잔액 초과 및 전용</option>
+                <option value="e호조 사용자 권한 신청">e호조 사용자 권한 신청</option>
+                <option value="일상경비 교부 및 정산">일상경비 교부 및 정산</option>
+                <option value="기타 업무 문의">기타 업무 문의</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="qMoneyOut">2. 금고에서 돈이 이미 출금되었나요?</label>
+              <select id="qMoneyOut" class="form-control" required>
+                <option value="아니오 (지급명령 전)">아니오 (지급명령 전)</option>
+                <option value="예 (업체 입금 완료)">예 (업체 입금 완료)</option>
+                <option value="잘 모르겠음">잘 모르겠음</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="qRequester">3. 질문자 이름/소속부서</label>
+              <input type="text" id="qRequester" class="form-control" placeholder="홍길동 (총무과)" required>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="qContent">4. e호조 화면 오류 내용 또는 막힌 상황 *</label>
+              <textarea id="qContent" class="form-control" rows="4" placeholder="예: 국세청에서 세금계산서 끊었는데 e호조 전자세금계산서 조회 화면에서 조회가 안 됩니다." required></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnQuestionCancel">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnQuestionSubmit">질문 제출하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Dialog: Register / Edit FAQ Item (Admin) -->
+  <div class="modal-overlay" id="faqModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="faqModalTitle">e호조 지출 가이드 등록 / 수정</h3>
+        <button class="modal-close" id="btnFaqModalClose">&times;</button>
+      </div>
+      <form id="faqForm">
+        <div class="modal-body">
+          <div class="form-grid">
+            <input type="hidden" id="faqFormId">
+
+            <div class="form-group full-width">
+              <label for="faqFormTitle">가이드 제목 (직원들이 자주 묻는 질문) *</label>
+              <input type="text" id="faqFormTitle" class="form-control" placeholder="예: 홈택스에서 발행한 세금계산서가 e호조에서 안 보여요" required>
+            </div>
+
+            <div class="form-group">
+              <label for="faqFormStage">e호조 업무 단계</label>
+              <select id="faqFormStage" class="form-control">
+                <option value="stage1">1단계: 사업 품의 (품의등록)</option>
+                <option value="stage2">2단계: 원인행위 (지출원인행위)</option>
+                <option value="stage3">3단계: 물품 검수 (검수조서)</option>
+                <option value="stage4">4단계: 지출 결의 (결의서작성)</option>
+                <option value="stage5">5단계: 지급 명령 (금고이체)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="faqFormCategory">카테고리</label>
+              <input type="text" id="faqFormCategory" class="form-control" placeholder="전자세금계산서, 법인카드 등" required>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="faqFormTags">검색 키워드 (쉼표로 구분)</label>
+              <input type="text" id="faqFormTags" class="form-control" placeholder="홈택스, 세금계산서, 안뜸, 국세청, 수동연계">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="faqFormSummary">한 줄 핵심 요약 *</label>
+              <input type="text" id="faqFormSummary" class="form-control" placeholder="연계 시차(1~2시간) 확인 후 [국세청 수동연계] 버튼을 클릭하세요." required>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="faqFormSteps">단계별 상세 조치법 (줄바꿈으로 단계 구분) *</label>
+              <textarea id="faqFormSteps" class="form-control" rows="4" placeholder="1. [지출관리 > 지출원인행위 > 전자세금계산서조회] 이동&#10;2. 우측 상단 [국세청 수동연계] 클릭&#10;3. 공급받는자 사업자등록번호 일치 확인" required></textarea>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="faqFormCaution">주의사항 (선택사항)</label>
+              <input type="text" id="faqFormCaution" class="form-control" placeholder="사업자등록번호가 다르게 발행된 경우 홈택스 수정세금계산서가 필요합니다.">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnFaqModalCancel">취소</button>
+          <button type="submit" class="btn btn-primary" id="btnFaqModalSave">가이드 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
